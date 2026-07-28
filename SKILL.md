@@ -80,3 +80,7 @@ Run the repository's targeted checks for each slice and the highest practical fi
 ## Completion
 
 `implementation-notes.md` records changed files, validation, deviations, blockers, remaining risks, follow-ups, and a final `Output for user` delivery summary. Summarize the result to the user without replaying every prior artifact.
+
+## Independent Spec Writer companion
+
+This repository also contains [`spec-writer/SKILL.md`](spec-writer/SKILL.md) for drafting and reviewing software specifications. Install or invoke that companion separately. It ends with an approved spec and may offer a QRSPI handoff, but it never starts this workflow automatically.
