@@ -1,6 +1,8 @@
 # Artifact Templates
 
-Use only the template for the active stage. Keep artifacts concise and self-contained. Artifacts from Questions through Worktree must finish with `User checkpoint`, `User response`, `Open questions`, and `Output for next stage`; write `None` when a section has no content. Implementation Notes uses its delivery-specific ending below.
+Use only the template for the active stage. Keep artifacts concise and self-contained. Artifacts from Questions through Worktree must finish with `User checkpoint`, `User response`, `Open questions`, and `Output for next stage`; write `None` when a section has no content. Implementation Notes is exempt from `Output for next stage` and must use its delivery-specific `Output for user` ending below.
+
+For a checkpoint relaunch, create one resume-input artifact containing the prior exclusive input, current partial output, and recorded user response. That replacement artifact is the relaunched stage's only task context.
 
 ## questions.md
 
