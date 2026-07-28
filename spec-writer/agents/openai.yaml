@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spec Writer"
+  short_description: "Draft and review testable software specifications"
+  default_prompt: "Use $spec-writer to guide me through drafting a software feature specification."
