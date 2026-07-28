@@ -1,0 +1,78 @@
+---
+name: no-more-vibes
+description: Use when designing or implementing nontrivial code features, bug fixes, or refactors that need isolated research, explicit design, an approved plan, a safe Git context, and verified implementation.
+---
+
+# noMore-Vibes
+
+## Core rule
+
+The output of one stage is the only task context for the next stage. Run Standard Route stages sequentially in fresh sub-agents. Do not pass the original request, full conversation, older artifacts, sibling-agent results, or coordinator recollection to Research or later stages.
+
+Each stage receives only:
+
+1. its immediately preceding artifact;
+2. its stage instructions;
+3. the repository access explicitly allowed below.
+
+Every artifact ends with `Output for next stage`. If that handoff is incomplete, rerun or repair the producing stage. Never fill gaps from hidden context.
+
+## Choose a route
+
+Use the **Standard Route** when any condition applies: requirements are ambiguous; work spans several files; architecture, interfaces, persistence, security, privacy, migrations, or deployment may change; the checkout is dirty; or the user requests the full workflow.
+
+Use the **Fast Route** only when all conditions apply: behavior is explicit, risk is low, scope is small, architecture and data contracts stay unchanged, and the checkout is clean. When uncertain, use Standard.
+
+## Task artifacts
+
+Use the repository's existing planning convention. Otherwise create a task-scoped scratch directory. Before writing stage artifacts, read `references/artifact-templates.md`.
+
+## Standard Route
+
+| Stage | Exclusive input | Additional access | Output |
+|---|---|---|---|
+| Questions | Original request and linked specification | None | `questions.md` |
+| Research | `questions.md` | Read-only repository and relevant external docs | `research.md` |
+| Design | `research.md` | None by default | `design.md` |
+| Structure | `design.md` | None by default | `structure.md` |
+| Plan | `structure.md` | None by default | `plan.md` |
+| Worktree | `plan.md` | Read-only repository and Git state; mutations after approval | `worktree.md` |
+| Implement | `worktree.md` | Approved repository read/write and validation | `implementation-notes.md` |
+
+For each stage:
+
+1. Launch a fresh sub-agent with the exclusive input path, output path, stage goal, allowed access, and forbidden context.
+2. Have the sub-agent write the output artifact and return only a short status.
+3. Check that the artifact is self-contained and has `Output for next stage`.
+4. If user input is required, the sub-agent writes `User checkpoint` and returns. The coordinator asks the user, appends `User response`, and relaunches that stage fresh.
+5. Start the next stage only after the current artifact and gate are complete.
+
+If sub-agents are unavailable, pause and obtain permission before using a serial fallback with explicit context minimization.
+
+## Stage boundaries
+
+- **Questions:** define intent, success criteria, constraints, non-goals, risky assumptions, and research targets. Do not design.
+- **Research:** report relevant files, current behavior, patterns, constraints, and risks with evidence. Do not choose a solution.
+- **Design:** compare meaningful approaches, tradeoffs, and a recommendation. Record the user's decision when alternatives matter. Do not create implementation tasks.
+- **Structure:** define responsibilities, boundaries, interfaces, data flow, phases, and validation shape. Do not write edit-level instructions.
+- **Plan:** create small ordered slices with exact files, dependencies, acceptance checks, and validation. Do not modify source.
+- **Worktree:** inspect Git and workspace state, protect unrelated changes, and propose an execution context. Do not mutate Git or copy secrets before approval.
+- **Implement:** execute only the approved handoff, keep diffs focused, validate each slice, and stop for new scope, risk, or failed assumptions.
+
+## Fast Route
+
+Launch a fresh Planning sub-agent with the original request and read-only repository access. It writes one `plan.md` that compactly covers Questions, Research, Design, Structure, and Plan and records why merging is safe. After coordinator review, launch a fresh Worktree sub-agent with only `plan.md`, then a fresh Implement sub-agent with only `worktree.md`.
+
+## Gates
+
+The coordinator owns all user interaction. Require a user decision for unclear behavior, meaningful design alternatives, nontrivial plan approval, branch/worktree/push/merge/destructive Git actions, and implementation discoveries that change scope or risk.
+
+## Safety and validation
+
+Preserve unrelated user changes. Never expose, copy, or commit secrets. Do not perform destructive Git actions without explicit approval.
+
+Run the repository's targeted checks for each slice and the highest practical final validation. Report every command as passed, failed, or not run with a reason. If required behavioral validation is skipped, mark the result partial or unverified; urgency does not turn missing validation into success.
+
+## Completion
+
+`implementation-notes.md` records changed files, validation, deviations, blockers, remaining risks, and follow-ups. Summarize the result to the user without replaying every prior artifact.
