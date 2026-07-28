@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "name": "Spec Writer",
+  "domain": "software-product-engineering",
+  "principle": "A good spec defines the problem, outcome, boundaries, observable behavior, and proof while leaving implementation choices open unless the mechanism is itself a requirement.",
+  "guideSections": [
+    {
+      "id": "foundation",
+      "title": "The durable contract",
+      "summary": "Keep intent stable while design and implementation learn from evidence.",
+      "items": [
+        "Name the real problem, not merely the requested feature.",
+        "Describe the observable outcome that must become true.",
+        "Make scope, non-goals, constraints, and public promises explicit.",
+        "State how each important behavior will be proven."
+      ]
+    },
+    {
+      "id": "scaffold",
+      "title": "Scaffold, not waterfall",
+      "summary": "Lock what must remain true and preserve freedom where evidence can improve the design.",
+      "items": [
+        "Usually stable: problem, outcome, user behavior, security boundaries, compatibility, acceptance criteria.",
+        "Allowed to evolve: architecture, libraries, internal components, task order, and optimization.",
+        "Change is expected; silent deviation from the approved contract is not."
+      ]
+    },
+    {
+      "id": "requirements",
+      "title": "Write behavioral requirements",
+      "summary": "Use conditions, observable behavior, constraints, and evidence instead of vague adjectives or favorite implementations.",
+      "formula": "R# — When <condition>, the system must <observable behavior>, within <constraint>, and expose <evidence or result>.",
+      "items": [
+        "Replace scalable, secure, and user-friendly with measurable behavior.",
+        "Cover ordering, concurrency, idempotency, permissions, failures, and recovery when relevant.",
+        "Give stable IDs to requirements that must trace into tests."
+      ]
+    },
+    {
+      "id": "proof",
+      "title": "Make proof part of the spec",
+      "summary": "A reviewer must be able to decide objectively whether the result passed.",
+      "items": [
+        "Link each major requirement to a test, metric, inspection, or other evidence.",
+        "Separate automated checks from evidence requiring human judgment.",
+        "Define rollout, rollback, and operational signals when the change carries delivery risk."
+      ]
+    },
+    {
+      "id": "agents",
+      "title": "Guide modern coding agents",
+      "summary": "Provide material context and a clear contract without micromanaging every implementation step.",
+      "items": [
+        "Prefer progressive disclosure over one enormous prompt.",
+        "Expose assumptions, alternatives, decisions, risks, and evidence.",
+        "Pair prose with tests, schemas, validators, metrics, and repository examples.",
+        "Keep one canonical spec; link research, design, plans, and verification back to it."
+      ]
+    }
+  ],
+  "interviewStages": [
+    {
+      "id": "intent",
+      "title": "Intent",
+      "trace": "Problem → Outcome",
+      "rationale": "A solution cannot be evaluated until the pain and desired observable change are clear.",
+      "questions": [
+        "What is happening today, and why is it insufficient?",
+        "Who experiences the problem or depends on the result?",
+        "What must become observably true when this work succeeds?",
+        "What happens if nothing changes?"
+      ],
+      "starters": [
+        { "kind": "positive", "label": "Positive A", "text": "The primary user completes the normal workflow and can verify the intended result." },
+        { "kind": "positive", "label": "Positive B", "text": "A second valid user or alternate path reaches the same intended outcome." },
+        { "kind": "negative", "label": "Negative", "text": "The current pain remains visible when the requested outcome is not achieved." }
+      ]
+    },
+    {
+      "id": "boundaries",
+      "title": "Boundaries",
+      "trace": "Outcome → Scope",
+      "rationale": "Explicit scope and non-goals prevent accidental expansion and protect nearby behavior.",
+      "questions": [
+        "What is explicitly included?",
+        "What nearby work is explicitly excluded?",
+        "What existing behavior or compatibility promise must remain unchanged?",
+        "Which dependencies or teams define the boundary?"
+      ],
+      "starters": [
+        { "kind": "positive", "label": "Positive A", "text": "The smallest complete user-visible slice is included." },
+        { "kind": "positive", "label": "Positive B", "text": "A necessary integration boundary is included without redesigning the neighboring system." },
+        { "kind": "negative", "label": "Negative", "text": "A tempting adjacent redesign is named as a non-goal." }
+      ]
+    },
+    {
+      "id": "behavior",
+      "title": "Behavior",
+      "trace": "Scope → Behavior",
+      "rationale": "Behavioral scenarios turn intent into an implementable and reviewable contract.",
+      "questions": [
+        "What starts the workflow and what result is returned?",
+        "What is the alternate valid path?",
+        "What must happen for invalid input, timeout, duplicate work, or partial completion?",
+        "Which inputs, outputs, errors, and versions are public contracts?"
+      ],
+      "starters": [
+        { "kind": "positive", "label": "Positive A", "text": "A valid request completes once and exposes the expected result." },
+        { "kind": "positive", "label": "Positive B", "text": "A valid repeat or alternate input produces a consistent result without duplicate side effects." },
+        { "kind": "negative", "label": "Negative", "text": "An invalid or incomplete request fails with a stable error and no partial work." }
+      ]
+    },
+    {
+      "id": "constraints",
+      "title": "Constraints",
+      "trace": "Behavior → Guardrails",
+      "rationale": "Concrete limits reveal where implementation freedom ends.",
+      "questions": [
+        "What security, privacy, data, compatibility, or compliance boundary cannot be violated?",
+        "Which latency, capacity, availability, or cost target matters?",
+        "What must operators be able to observe and recover?",
+        "Which constraint is most important when tradeoffs conflict?"
+      ],
+      "starters": [
+        { "kind": "positive", "label": "Positive A", "text": "Normal demand remains within a measurable latency and reliability target." },
+        { "kind": "positive", "label": "Positive B", "text": "Authorized operators can observe health and recover safely." },
+        { "kind": "negative", "label": "Negative", "text": "Sensitive data, cross-tenant access, or unsafe partial state is never exposed." }
+      ]
+    },
+    {
+      "id": "decisions",
+      "title": "Decisions",
+      "trace": "Guardrails → Freedom",
+      "rationale": "Separating fixed decisions from preferences tells an implementer where creativity is safe.",
+      "questions": [
+        "Which decisions are fixed requirements, and why?",
+        "Which approaches are merely preferred?",
+        "Which choices remain open to evidence?",
+        "What assumptions are still unproven?"
+      ],
+      "starters": [
+        { "kind": "positive", "label": "Positive A", "text": "A public contract or compliance boundary is fixed and justified." },
+        { "kind": "positive", "label": "Positive B", "text": "An internal approach is explicitly open if it preserves the contract." },
+        { "kind": "negative", "label": "Negative", "text": "An untested assumption is recorded instead of being disguised as a decision." }
+      ]
+    },
+    {
+      "id": "proof",
+      "title": "Proof",
+      "trace": "Behavior → Evidence",
+      "rationale": "Acceptance evidence turns completion from an opinion into a decision.",
+      "questions": [
+        "What proves each major requirement passed?",
+        "Which checks are automated and which require human judgment?",
+        "How can the change be released incrementally?",
+        "What triggers rollback, and can rollback duplicate work or lose data?"
+      ],
+      "starters": [
+        { "kind": "positive", "label": "Positive A", "text": "The primary success scenario has an automated passing check tied to a requirement ID." },
+        { "kind": "positive", "label": "Positive B", "text": "Operational evidence confirms the outcome after release." },
+        { "kind": "negative", "label": "Negative", "text": "A failure or rollback scenario proves the system returns to a safe, observable state." }
+      ]
+    }
+  ],
+  "reviewDimensions": [
+    { "id": "intent", "title": "Problem and outcome", "maxScore": 3, "signals": ["problem", "outcome", "user", "current"] },
+    { "id": "boundaries", "title": "Scope and boundaries", "maxScore": 3, "signals": ["scope", "non-goal", "compatibility", "dependency"] },
+    { "id": "behavior", "title": "Behavior and scenarios", "maxScore": 3, "signals": ["when", "must", "success", "failure", "error"] },
+    { "id": "risk", "title": "Constraints and risk", "maxScore": 3, "signals": ["security", "privacy", "latency", "rollback", "risk"] },
+    { "id": "verification", "title": "Verification", "maxScore": 3, "signals": ["acceptance", "test", "metric", "evidence", "passing"] }
+  ],
+  "outputSections": [
+    { "id": "intent", "title": "Intent and desired outcome" },
+    { "id": "users-current-behavior", "title": "Users and current behavior" },
+    { "id": "scope", "title": "Scope and non-goals" },
+    { "id": "requirements", "title": "Behavioral requirements" },
+    { "id": "scenarios", "title": "Scenarios" },
+    { "id": "interfaces", "title": "Interfaces and data contracts" },
+    { "id": "constraints", "title": "Constraints and operations" },
+    { "id": "decisions-assumptions", "title": "Decisions, preferences, and assumptions" },
+    { "id": "acceptance", "title": "Acceptance criteria and proof" },
+    { "id": "rollout", "title": "Rollout and rollback" },
+    { "id": "open-questions", "title": "Open questions" }
+  ]
+}
