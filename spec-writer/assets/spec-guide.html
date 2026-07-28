@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spec Writer — Guide and Proof Traceboard</title>
+<style>
+:root {
+  --ink: #142033;
+  --structure: #1f6078;
+  --mist: #eef4f6;
+  --paper: #ffffff;
+  --success: #2f7d5a;
+  --failure: #b84c43;
+  --proof: #d7a940;
+  --muted: #647383;
+  --line: #cbd7de;
+  --rail: 10.5rem;
+  --radius: .8rem;
+  --shadow: 0 1rem 3rem rgba(20, 32, 51, .1);
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--mist); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background:
+    linear-gradient(rgba(31, 96, 120, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 96, 120, .035) 1px, transparent 1px),
+    var(--mist);
+  background-size: 22px 22px;
+  font: 15px/1.52 Aptos, "Segoe UI", Arial, sans-serif;
+}
+
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+:focus-visible { outline: 3px solid rgba(215, 169, 64, .9); outline-offset: 3px; }
+
+.app-rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 5;
+  width: var(--rail);
+  padding: 1.35rem 1rem;
+  color: #eaf5f7;
+  background: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.brand { margin-bottom: 2.4rem; }
+.brand-mark { font: 900 1.35rem/1 "Aptos Display", Bahnschrift, "Segoe UI", sans-serif; letter-spacing: -.07em; }
+.brand small { display: block; margin-top: .45rem; color: #a7bac7; font: 700 .63rem/1.2 Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+.mode-nav { display: grid; gap: .35rem; }
+.mode-button {
+  position: relative;
+  width: 100%;
+  border: 0;
+  border-radius: .45rem;
+  padding: .75rem .75rem .75rem 1rem;
+  color: #aebdca;
+  background: transparent;
+  text-align: left;
+  font-weight: 750;
+}
+.mode-button::before { content: ""; position: absolute; inset: .6rem auto .6rem 0; width: 3px; border-radius: 3px; background: transparent; }
+.mode-button:hover { color: white; background: rgba(255,255,255,.055); }
+.mode-button.active { color: white; background: #20334f; }
+.mode-button.active::before { background: #85c6d4; }
+.rail-note { margin-top: auto; color: #9fb1bf; font-size: .75rem; }
+.rail-note strong { display: block; color: white; margin-bottom: .3rem; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin-left: var(--rail);
+  min-height: 5.25rem;
+  padding: .85rem clamp(1rem, 3vw, 2.4rem);
+  border-bottom: 1px solid rgba(130, 157, 171, .45);
+  background: rgba(247, 250, 251, .94);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.trace-wrap { min-width: 0; flex: 1; }
+.trace-title { margin-bottom: .42rem; color: var(--muted); font: 750 .66rem/1.2 Consolas, monospace; letter-spacing: .09em; text-transform: uppercase; }
+.trace { display: grid; grid-template-columns: repeat(4, minmax(4rem, 1fr)); max-width: 42rem; }
+.trace-step { position: relative; padding-top: .65rem; border-top: 2px solid #c7d3d9; color: #7d8b97; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.trace-step::before { content: ""; position: absolute; top: -.38rem; left: 0; width: .62rem; height: .62rem; border: 2px solid #c7d3d9; border-radius: 50%; background: #f7fafb; }
+.trace-step.active { color: var(--structure); border-color: var(--structure); }
+.trace-step.active::before { border-color: var(--structure); background: var(--proof); box-shadow: 0 0 0 4px rgba(215,169,64,.18); }
+.trace-step.complete { color: var(--success); border-color: var(--success); }
+.trace-step.complete::before { border-color: var(--success); background: var(--success); }
+.top-actions { display: flex; gap: .55rem; }
+
+.quiet, .primary, .top-actions button, .live-outline button, .file-button {
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  padding: .68rem .85rem;
+  color: var(--ink);
+  background: white;
+  font-weight: 800;
+}
+.primary { border-color: var(--structure); color: white; background: var(--structure); box-shadow: 0 .35rem 1rem rgba(31,96,120,.18); }
+.primary:hover { background: #174d62; }
+.quiet:hover, .top-actions button:hover, .live-outline button:hover { border-color: #8da3af; background: #f7fafb; }
+
+.app-main { margin-left: var(--rail); padding: clamp(1.2rem, 3vw, 2.6rem); }
+.view { display: none; }
+.view.active { display: block; animation: enter .24s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+.print-page, .question-panel, .live-outline, .review-report {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.guide-hero { max-width: 70rem; margin: 0 auto; padding: clamp(1.6rem, 4vw, 3.8rem); }
+.eyebrow, .section-code { margin: 0 0 .5rem; color: var(--structure); font: 850 .68rem/1.2 Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+h1, h2 { font-family: "Aptos Display", Bahnschrift, "Segoe UI", sans-serif; }
+h1 { max-width: 18ch; margin: .2rem 0 .8rem; font-size: clamp(2.2rem, 5vw, 4.6rem); line-height: .98; letter-spacing: -.055em; }
+h2 { margin: .1rem 0 .5rem; font-size: 1.18rem; line-height: 1.15; letter-spacing: -.02em; }
+.lede { max-width: 52rem; margin: 0 0 1.45rem; color: var(--muted); font-size: 1.08rem; }
+.contract-formula { margin: 1.7rem 0 2.2rem; padding: .95rem 1.1rem; color: white; background: var(--ink); font: 700 clamp(.76rem, 2vw, 1rem)/1.45 Consolas, monospace; letter-spacing: .025em; }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.guide-card { padding: 1.15rem; border: 1px solid var(--line); background: #fbfcfd; }
+.guide-card:nth-child(3) { grid-column: span 2; }
+.guide-card p:not(.section-code) { color: var(--muted); }
+.guide-card ul { margin: .8rem 0 0; padding-left: 1.15rem; }
+.guide-card li { margin: .35rem 0; }
+.requirement-formula { margin: .9rem 0; padding: .75rem; border-left: 4px solid var(--proof); background: #f8f4e8; font: 700 .8rem/1.45 Consolas, monospace; }
+.final-test { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; margin-top: .9rem; padding: 1.05rem; color: white; background: var(--structure); }
+
+.workbench-grid, .completion-grid, .review-grid { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1rem; max-width: 78rem; margin: 0 auto; }
+.question-panel { min-width: 0; padding: clamp(1.25rem, 3vw, 2.4rem); }
+.question-panel h1 { max-width: 22ch; font-size: clamp(1.9rem, 4vw, 3.2rem); }
+.question-meta { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.1rem; color: var(--structure); font: 800 .72rem/1.2 Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.rationale { max-width: 48rem; color: var(--muted); }
+.title-field, .answer-field { display: grid; gap: .4rem; color: var(--muted); font-size: .78rem; font-weight: 800; }
+.title-field { max-width: 28rem; }
+.title-field input, textarea {
+  width: 100%;
+  border: 1px solid #bac9d1;
+  border-radius: .4rem;
+  padding: .75rem;
+  color: var(--ink);
+  background: #fbfcfd;
+}
+.answer-field { margin: 1.3rem 0 1.7rem; }
+.answer-field textarea { min-height: 7.5rem; resize: vertical; font-size: .95rem; font-weight: 500; }
+.starter-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: .7rem; }
+.starter-heading p:last-child { max-width: 22rem; margin: 0; color: var(--muted); font-size: .8rem; text-align: right; }
+.starter-cases { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .65rem; }
+.case-card { position: relative; display: grid; grid-template-columns: auto 1fr; gap: .4rem .55rem; padding: .8rem; border: 1px solid var(--line); border-top: 4px solid var(--success); background: #fbfdfc; }
+.case-card.negative { border-top-color: var(--failure); background: #fdfafa; }
+.case-card input { margin-top: .15rem; accent-color: var(--structure); }
+.case-label { color: var(--success); font: 850 .67rem/1.2 Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.case-card.negative .case-label { color: var(--failure); }
+.case-card textarea { grid-column: 1 / -1; min-height: 8.5rem; resize: vertical; border: 0; padding: .35rem 0 0; background: transparent; font-size: .82rem; }
+.actions { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1.2rem; }
+
+.live-outline { padding: 1.15rem; align-self: start; position: sticky; top: 6.4rem; }
+.outline-item { display: grid; grid-template-columns: 1.7rem 1fr; align-items: center; gap: .4rem; padding: .7rem 0; border-bottom: 1px solid #e0e7eb; color: #778591; font-weight: 700; }
+.outline-item span { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 1px solid #bccad2; border-radius: 50%; font: 750 .65rem/1 Consolas, monospace; }
+.outline-item.active { color: var(--structure); }
+.outline-item.active span { border-color: var(--structure); background: #e7f0f3; }
+.outline-item.complete { color: var(--success); }
+.outline-item.complete span { border-color: var(--success); color: white; background: var(--success); }
+.save-state { margin-top: 1rem; color: var(--muted); font-size: .75rem; }
+.status-dot { display: inline-block; width: .48rem; height: .48rem; margin-right: .4rem; border-radius: 50%; background: var(--success); }
+.coverage-number, .score-total { margin: .2rem 0; color: var(--structure); font: 900 4.2rem/.9 "Aptos Display", Bahnschrift, sans-serif; letter-spacing: -.08em; }
+.live-outline button { width: 100%; margin-top: .55rem; }
+.draft-preview, .review-input { min-height: 28rem; resize: vertical; font: .8rem/1.5 Consolas, monospace; }
+
+.review-grid { grid-template-columns: minmax(0, 1fr) minmax(20rem, .7fr); }
+.file-button { display: inline-block; margin-bottom: .65rem; }
+.file-button input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.review-report { padding: 1.25rem; align-self: start; position: sticky; top: 6.4rem; }
+.review-report.empty { color: var(--muted); border-style: dashed; box-shadow: none; }
+.score-total span { margin-left: .3rem; color: var(--muted); font-size: 1.15rem; letter-spacing: 0; }
+.score-row { display: flex; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid #e0e7eb; }
+.score-row strong, .score-row small { display: block; }
+.score-row small { margin-top: .22rem; color: var(--muted); }
+.score-row b { color: var(--structure); }
+.review-verdict { padding: .8rem; background: #eef4f6; font-weight: 800; }
+
+@media (max-width: 900px) {
+  :root { --rail: 100%; }
+  .app-rail { position: sticky; width: 100%; height: auto; padding: .75rem 1rem; flex-direction: row; align-items: center; gap: 1rem; }
+  .brand { margin: 0 auto 0 0; }
+  .brand small, .rail-note { display: none; }
+  .mode-nav { display: flex; }
+  .mode-button { width: auto; padding: .55rem .65rem; }
+  .mode-button::before { display: none; }
+  .topbar, .app-main { margin-left: 0; }
+  .topbar { top: 3.7rem; }
+  .workbench-grid, .completion-grid, .review-grid { grid-template-columns: 1fr; }
+  .live-outline, .review-report { position: static; }
+}
+
+@media (max-width: 640px) {
+  .app-rail { align-items: start; }
+  .brand-mark { font-size: 1rem; }
+  .mode-nav { gap: .1rem; }
+  .mode-button { font-size: .78rem; }
+  .topbar { align-items: start; padding: .7rem; }
+  .trace-title { display: none; }
+  .trace-step { font-size: .56rem; }
+  .top-actions { display: grid; }
+  .top-actions button { padding: .48rem .55rem; font-size: .7rem; }
+  .app-main { padding: .75rem; }
+  .guide-grid, .starter-cases { grid-template-columns: 1fr; }
+  .guide-card:nth-child(3) { grid-column: auto; }
+  .final-test { grid-template-columns: 1fr; }
+  .starter-heading { display: block; }
+  .starter-heading p:last-child { text-align: left; }
+  .case-card textarea { min-height: 5.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+</style>
+</head>
+<body data-active-mode="guide">
+<aside class="app-rail" aria-label="Primary navigation">
+  <div class="brand"><div class="brand-mark">SPEC / PROOF</div><small>noMore-Vibes companion</small></div>
+  <nav class="mode-nav">
+    <button class="mode-button active" data-mode="guide">Guide</button>
+    <button class="mode-button" data-mode="build">Build</button>
+    <button class="mode-button" data-mode="review">Review</button>
+  </nav>
+  <p class="rail-note"><strong>Independent workflow</strong>Spec Writer ends with an approved contract. QRSPI starts only when you choose it.</p>
+</aside>
+
+<header class="topbar">
+  <div class="trace-wrap">
+    <div class="trace-title">intent → outcome → behavior → evidence</div>
+    <div class="trace" aria-label="Specification proof trace">
+      <div class="trace-step active" data-trace="intent">Intent</div>
+      <div class="trace-step" data-trace="outcome">Outcome</div>
+      <div class="trace-step" data-trace="behavior">Behavior</div>
+      <div class="trace-step" data-trace="evidence">Evidence</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="print-current">Print current</button>
+    <button id="reset-session">Reset draft</button>
+  </div>
+</header>
+
+<main class="app-main">
+  <section class="view active" data-view="guide" aria-label="General specification guide"><div id="guide-root"></div></section>
+  <section class="view" data-view="build" aria-label="Interactive specification builder"><div id="build-root"></div></section>
+  <section class="view" data-view="review" aria-label="Specification review"><div id="review-root"></div></section>
+</main>
+
+<script id="spec-framework" type="application/json">{"version":1,"name":"Spec Writer","domain":"software-product-engineering","principle":"A good spec defines the problem, outcome, boundaries, observable behavior, and proof while leaving implementation choices open unless the mechanism is itself a requirement.","guideSections":[{"id":"foundation","title":"The durable contract","summary":"Keep intent stable while design and implementation learn from evidence.","items":["Name the real problem, not merely the requested feature.","Describe the observable outcome that must become true.","Make scope, non-goals, constraints, and public promises explicit.","State how each important behavior will be proven."]},{"id":"scaffold","title":"Scaffold, not waterfall","summary":"Lock what must remain true and preserve freedom where evidence can improve the design.","items":["Usually stable: problem, outcome, user behavior, security boundaries, compatibility, acceptance criteria.","Allowed to evolve: architecture, libraries, internal components, task order, and optimization.","Change is expected; silent deviation from the approved contract is not."]},{"id":"requirements","title":"Write behavioral requirements","summary":"Use conditions, observable behavior, constraints, and evidence instead of vague adjectives or favorite implementations.","formula":"R# — When \u003ccondition\u003e, the system must \u003cobservable behavior\u003e, within \u003cconstraint\u003e, and expose \u003cevidence or result\u003e.","items":["Replace scalable, secure, and user-friendly with measurable behavior.","Cover ordering, concurrency, idempotency, permissions, failures, and recovery when relevant.","Give stable IDs to requirements that must trace into tests."]},{"id":"proof","title":"Make proof part of the spec","summary":"A reviewer must be able to decide objectively whether the result passed.","items":["Link each major requirement to a test, metric, inspection, or other evidence.","Separate automated checks from evidence requiring human judgment.","Define rollout, rollback, and operational signals when the change carries delivery risk."]},{"id":"agents","title":"Guide modern coding agents","summary":"Provide material context and a clear contract without micromanaging every implementation step.","items":["Prefer progressive disclosure over one enormous prompt.","Expose assumptions, alternatives, decisions, risks, and evidence.","Pair prose with tests, schemas, validators, metrics, and repository examples.","Keep one canonical spec; link research, design, plans, and verification back to it."]}],"interviewStages":[{"id":"intent","title":"Intent","trace":"Problem → Outcome","rationale":"A solution cannot be evaluated until the pain and desired observable change are clear.","questions":["What is happening today, and why is it insufficient?","Who experiences the problem or depends on the result?","What must become observably true when this work succeeds?","What happens if nothing changes?"],"starters":[{"kind":"positive","label":"Positive A","text":"The primary user completes the normal workflow and can verify the intended result."},{"kind":"positive","label":"Positive B","text":"A second valid user or alternate path reaches the same intended outcome."},{"kind":"negative","label":"Negative","text":"The current pain remains visible when the requested outcome is not achieved."}]},{"id":"boundaries","title":"Boundaries","trace":"Outcome → Scope","rationale":"Explicit scope and non-goals prevent accidental expansion and protect nearby behavior.","questions":["What is explicitly included?","What nearby work is explicitly excluded?","What existing behavior or compatibility promise must remain unchanged?","Which dependencies or teams define the boundary?"],"starters":[{"kind":"positive","label":"Positive A","text":"The smallest complete user-visible slice is included."},{"kind":"positive","label":"Positive B","text":"A necessary integration boundary is included without redesigning the neighboring system."},{"kind":"negative","label":"Negative","text":"A tempting adjacent redesign is named as a non-goal."}]},{"id":"behavior","title":"Behavior","trace":"Scope → Behavior","rationale":"Behavioral scenarios turn intent into an implementable and reviewable contract.","questions":["What starts the workflow and what result is returned?","What is the alternate valid path?","What must happen for invalid input, timeout, duplicate work, or partial completion?","Which inputs, outputs, errors, and versions are public contracts?"],"starters":[{"kind":"positive","label":"Positive A","text":"A valid request completes once and exposes the expected result."},{"kind":"positive","label":"Positive B","text":"A valid repeat or alternate input produces a consistent result without duplicate side effects."},{"kind":"negative","label":"Negative","text":"An invalid or incomplete request fails with a stable error and no partial work."}]},{"id":"constraints","title":"Constraints","trace":"Behavior → Guardrails","rationale":"Concrete limits reveal where implementation freedom ends.","questions":["What security, privacy, data, compatibility, or compliance boundary cannot be violated?","Which latency, capacity, availability, or cost target matters?","What must operators be able to observe and recover?","Which constraint is most important when tradeoffs conflict?"],"starters":[{"kind":"positive","label":"Positive A","text":"Normal demand remains within a measurable latency and reliability target."},{"kind":"positive","label":"Positive B","text":"Authorized operators can observe health and recover safely."},{"kind":"negative","label":"Negative","text":"Sensitive data, cross-tenant access, or unsafe partial state is never exposed."}]},{"id":"decisions","title":"Decisions","trace":"Guardrails → Freedom","rationale":"Separating fixed decisions from preferences tells an implementer where creativity is safe.","questions":["Which decisions are fixed requirements, and why?","Which approaches are merely preferred?","Which choices remain open to evidence?","What assumptions are still unproven?"],"starters":[{"kind":"positive","label":"Positive A","text":"A public contract or compliance boundary is fixed and justified."},{"kind":"positive","label":"Positive B","text":"An internal approach is explicitly open if it preserves the contract."},{"kind":"negative","label":"Negative","text":"An untested assumption is recorded instead of being disguised as a decision."}]},{"id":"proof","title":"Proof","trace":"Behavior → Evidence","rationale":"Acceptance evidence turns completion from an opinion into a decision.","questions":["What proves each major requirement passed?","Which checks are automated and which require human judgment?","How can the change be released incrementally?","What triggers rollback, and can rollback duplicate work or lose data?"],"starters":[{"kind":"positive","label":"Positive A","text":"The primary success scenario has an automated passing check tied to a requirement ID."},{"kind":"positive","label":"Positive B","text":"Operational evidence confirms the outcome after release."},{"kind":"negative","label":"Negative","text":"A failure or rollback scenario proves the system returns to a safe, observable state."}]}],"reviewDimensions":[{"id":"intent","title":"Problem and outcome","maxScore":3,"signals":["problem","outcome","user","current"]},{"id":"boundaries","title":"Scope and boundaries","maxScore":3,"signals":["scope","non-goal","compatibility","dependency"]},{"id":"behavior","title":"Behavior and scenarios","maxScore":3,"signals":["when","must","success","failure","error"]},{"id":"risk","title":"Constraints and risk","maxScore":3,"signals":["security","privacy","latency","rollback","risk"]},{"id":"verification","title":"Verification","maxScore":3,"signals":["acceptance","test","metric","evidence","passing"]}],"outputSections":[{"id":"intent","title":"Intent and desired outcome"},{"id":"users-current-behavior","title":"Users and current behavior"},{"id":"scope","title":"Scope and non-goals"},{"id":"requirements","title":"Behavioral requirements"},{"id":"scenarios","title":"Scenarios"},{"id":"interfaces","title":"Interfaces and data contracts"},{"id":"constraints","title":"Constraints and operations"},{"id":"decisions-assumptions","title":"Decisions, preferences, and assumptions"},{"id":"acceptance","title":"Acceptance criteria and proof"},{"id":"rollout","title":"Rollout and rollback"},{"id":"open-questions","title":"Open questions"}]}</script>
+<script type="module">
+export const STORAGE_KEY = "no-more-vibes.spec-writer.v1";
+
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const now = () => new Date().toISOString();
+
+export function createSession(framework, title = "Untitled specification") {
+  const caseDrafts = Object.fromEntries(
+    framework.interviewStages.map((stage) => [
+      stage.id,
+      stage.starters.map((starter) => ({ ...clone(starter), enabled: true })),
+    ]),
+  );
+
+  return {
+    version: framework.version,
+    title,
+    stageIndex: 0,
+    questionIndex: 0,
+    answers: {},
+    caseDrafts,
+    confirmedCases: {},
+    confirmedStages: [],
+    approved: false,
+    updatedAt: now(),
+  };
+}
+
+export function recordAnswer(session, stageId, questionIndex, answer) {
+  const next = clone(session);
+  next.answers[stageId] ??= [];
+  next.answers[stageId][questionIndex] = answer.trim();
+  next.approved = false;
+  next.updatedAt = now();
+  return next;
+}
+
+export function updateCase(session, stageId, caseIndex, patch) {
+  const next = clone(session);
+  next.caseDrafts[stageId][caseIndex] = {
+    ...next.caseDrafts[stageId][caseIndex],
+    ...patch,
+  };
+  next.approved = false;
+  next.updatedAt = now();
+  return next;
+}
+
+export function confirmStage(session, stageId, cases) {
+  const next = clone(session);
+  next.confirmedCases[stageId] = cases
+    .filter((item) => item.enabled !== false && item.text.trim())
+    .map(({ kind, label, text }) => ({ kind, label, text: text.trim() }));
+  if (!next.confirmedStages.includes(stageId)) next.confirmedStages.push(stageId);
+  next.stageIndex += 1;
+  next.questionIndex = 0;
+  next.approved = false;
+  next.updatedAt = now();
+  return next;
+}
+
+function answerLines(session, stageId) {
+  return (session.answers[stageId] || []).filter(Boolean);
+}
+
+function section(title, lines, empty = "None confirmed.") {
+  const body = lines.length ? lines.map((line) => `- ${line}`).join("\n") : empty;
+  return `## ${title}\n\n${body}`;
+}
+
+export function generateMarkdown(framework, session) {
+  const behavior = answerLines(session, "behavior");
+  const requirements = behavior.map((line, index) => `R${index + 1} — ${line}`);
+  const scenarios = Object.values(session.confirmedCases || {})
+    .flat()
+    .map((item) => `**${item.label} (${item.kind})** — ${item.text}`);
+  const decisionLines = answerLines(session, "decisions");
+  const constraintLines = answerLines(session, "constraints");
+  const proofLines = answerLines(session, "proof");
+  const intentLines = answerLines(session, "intent");
+  const boundaryLines = answerLines(session, "boundaries");
+
+  return [
+    `# ${session.title.trim() || "Untitled specification"}`,
+    "",
+    `Status: ${session.approved ? "Approved" : "Draft"}`,
+    "",
+    section("Intent and desired outcome", intentLines),
+    section("Users and current behavior", intentLines.slice(1)),
+    section("Scope and non-goals", boundaryLines),
+    section("Behavioral requirements", requirements),
+    section("Positive and negative scenarios", scenarios),
+    section("Interfaces and data contracts", behavior.slice(1)),
+    section("Constraints and operations", constraintLines),
+    section("Decisions, preferences, and assumptions", decisionLines),
+    section("Acceptance criteria and proof", proofLines),
+    section("Rollout and rollback", proofLines.slice(2)),
+    section(
+      "Open questions",
+      decisionLines.filter((line) => /open|unknown|assum/i.test(line)),
+    ),
+  ].join("\n\n");
+}
+
+export function reviewSpec(framework, markdown) {
+  const normalized = markdown.toLowerCase();
+  const dimensions = framework.reviewDimensions.map((dimension) => {
+    const hits = dimension.signals.filter((signal) => normalized.includes(signal.toLowerCase()));
+    return {
+      ...dimension,
+      score: Math.min(dimension.maxScore, hits.length),
+      hits,
+      missing: dimension.signals.filter((signal) => !hits.includes(signal)),
+    };
+  });
+  const total = dimensions.reduce((sum, dimension) => sum + dimension.score, 0);
+  const maximum = dimensions.reduce((sum, dimension) => sum + dimension.maxScore, 0);
+  const readiness = total >= 14
+    ? "Strong contract"
+    : total >= 11
+      ? "Implementation-ready"
+      : total >= 7
+        ? "Usable draft"
+        : "Request notes";
+
+  return { dimensions, total, maximum, readiness, ready: total >= 11 };
+}
+
+export function buildQrspiHandoff({
+  specPath,
+  objective,
+  scope,
+  constraints,
+  acceptance,
+  openQuestions,
+  route = "Standard Route",
+}) {
+  return `# QRSPI handoff
+
+Approved spec: \`${specPath}\`
+
+## Objective
+
+${objective || "See approved specification."}
+
+## Scope and non-goals
+
+${scope || "See approved specification."}
+
+## Fixed constraints
+
+${constraints || "See approved specification."}
+
+## Acceptance and proof
+
+${acceptance || "See approved specification."}
+
+## Open questions and risks
+
+${openQuestions || "None confirmed."}
+
+## Recommended route
+
+${route}
+
+## Kickoff prompt
+
+Start the noMore-Vibes QRSPI workflow using \`${specPath}\` as the approved source specification. Preserve its scope, constraints, non-goals, and acceptance criteria. Treat its open questions as research targets.`;
+}
+
+export function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function downloadText(filename, text, type) {
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function slugify(value) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "feature-spec";
+}
+
+function specPreviewHtml(markdown, title) {
+  const rendered = markdown
+    .split("\n")
+    .map((line) => {
+      if (line.startsWith("# ")) return `<h1>${escapeHtml(line.slice(2))}</h1>`;
+      if (line.startsWith("## ")) return `<h2>${escapeHtml(line.slice(3))}</h2>`;
+      if (line.startsWith("- ")) return `<li>${escapeHtml(line.slice(2))}</li>`;
+      if (!line.trim()) return "";
+      return `<p>${escapeHtml(line)}</p>`;
+    })
+    .join("\n");
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(title)}</title><style>@page{size:Letter;margin:0}body{margin:0;background:#e9eef2;color:#142033;font:11pt/1.45 Aptos,Segoe UI,Arial,sans-serif}.page{width:8.5in;min-height:11in;margin:0 auto;padding:.55in;box-sizing:border-box;background:#fff}h1{font-size:28pt}h2{margin-top:22pt;border-bottom:2px solid #142033;padding-bottom:4pt;font-size:15pt}li{margin:5pt 0}@media print{body{background:#fff}.page{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style><main class="page">${rendered}</main></html>`;
+}
+
+export function bootstrap() {
+  const frameworkNode = document.getElementById("spec-framework");
+  if (!frameworkNode) return;
+  const framework = JSON.parse(frameworkNode.textContent);
+  let activeMode = "guide";
+  let session;
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    session = saved?.version === framework.version ? saved : createSession(framework);
+  } catch {
+    session = createSession(framework);
+  }
+
+  const modeButtons = [...document.querySelectorAll("[data-mode]")];
+  const views = [...document.querySelectorAll("[data-view]")];
+  const buildRoot = document.getElementById("build-root");
+  const guideRoot = document.getElementById("guide-root");
+  const reviewRoot = document.getElementById("review-root");
+  const traceSteps = [...document.querySelectorAll("[data-trace]")];
+
+  const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+
+  function setMode(mode) {
+    activeMode = mode;
+    modeButtons.forEach((button) => button.classList.toggle("active", button.dataset.mode === mode));
+    views.forEach((view) => view.classList.toggle("active", view.dataset.view === mode));
+    document.body.dataset.activeMode = mode;
+  }
+
+  function renderTrace() {
+    const map = { intent: 0, boundaries: 1, behavior: 2, constraints: 2, decisions: 2, proof: 3 };
+    const stage = framework.interviewStages[Math.min(session.stageIndex, framework.interviewStages.length - 1)];
+    const active = session.stageIndex >= framework.interviewStages.length ? 3 : map[stage.id];
+    traceSteps.forEach((step, index) => {
+      step.classList.toggle("complete", index < active || session.approved);
+      step.classList.toggle("active", index === active && !session.approved);
+    });
+  }
+
+  function renderGuide() {
+    guideRoot.innerHTML = `
+      <article class="guide-hero print-page">
+        <p class="eyebrow">General reference · independent of your draft</p>
+        <h1>A specification is a promise you can prove.</h1>
+        <p class="lede">${escapeHtml(framework.principle)}</p>
+        <div class="contract-formula">problem + outcome + boundaries + observable behavior + proof</div>
+        <div class="guide-grid">
+          ${framework.guideSections.map((section) => `
+            <section class="guide-card">
+              <p class="section-code">${escapeHtml(section.id)}</p>
+              <h2>${escapeHtml(section.title)}</h2>
+              <p>${escapeHtml(section.summary)}</p>
+              ${section.formula ? `<div class="requirement-formula">${escapeHtml(section.formula)}</div>` : ""}
+              <ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+            </section>`).join("")}
+        </div>
+        <aside class="final-test"><strong>Final test</strong><span>Can another engineer build the intended behavior, challenge the assumptions, and objectively prove the result without asking the author to reinterpret the goal?</span></aside>
+      </article>`;
+  }
+
+  function renderBuild() {
+    renderTrace();
+    if (session.stageIndex >= framework.interviewStages.length) {
+      const markdown = generateMarkdown(framework, session);
+      buildRoot.innerHTML = `
+        <div class="completion-grid">
+          <section class="question-panel">
+            <p class="eyebrow">Draft complete</p>
+            <h1>${escapeHtml(session.title)}</h1>
+            <p class="lede">Review the contract before approving it. Approval enables export and the optional QRSPI handoff.</p>
+            <textarea class="draft-preview" readonly>${escapeHtml(markdown)}</textarea>
+            <div class="actions">
+              <button id="approve-spec" class="primary">${session.approved ? "Approved" : "Approve specification"}</button>
+              <button id="restart-build" class="quiet">Return to interview</button>
+            </div>
+          </section>
+          <aside class="live-outline">
+            <p class="eyebrow">Output</p>
+            <div class="coverage-number">${session.confirmedStages.length}/6</div>
+            <p>interview stages confirmed</p>
+            <button id="export-md" ${session.approved ? "" : "disabled"}>Download Markdown</button>
+            <button id="export-html" ${session.approved ? "" : "disabled"}>Download HTML</button>
+            <button id="export-handoff" ${session.approved ? "" : "disabled"}>Create QRSPI handoff</button>
+          </aside>
+        </div>`;
+      document.getElementById("approve-spec").addEventListener("click", () => {
+        session.approved = true;
+        session.updatedAt = now();
+        save();
+        renderBuild();
+      });
+      document.getElementById("restart-build").addEventListener("click", () => {
+        session.stageIndex = Math.max(0, framework.interviewStages.length - 1);
+        session.questionIndex = 0;
+        session.approved = false;
+        save();
+        renderBuild();
+      });
+      document.getElementById("export-md").addEventListener("click", () => {
+        downloadText(`${slugify(session.title)}.md`, markdown, "text/markdown;charset=utf-8");
+      });
+      document.getElementById("export-html").addEventListener("click", () => {
+        downloadText(`${slugify(session.title)}.html`, specPreviewHtml(markdown, session.title), "text/html;charset=utf-8");
+      });
+      document.getElementById("export-handoff").addEventListener("click", () => {
+        const handoff = buildQrspiHandoff({
+          specPath: `specs/${slugify(session.title)}.md`,
+          objective: answerLines(session, "intent")[0],
+          scope: answerLines(session, "boundaries").join(" "),
+          constraints: answerLines(session, "constraints").join(" "),
+          acceptance: answerLines(session, "proof").join(" "),
+          openQuestions: answerLines(session, "decisions").filter((line) => /open|unknown|assum/i.test(line)).join(" "),
+        });
+        downloadText(`${slugify(session.title)}-qrspi-handoff.md`, handoff, "text/markdown;charset=utf-8");
+      });
+      return;
+    }
+
+    const stage = framework.interviewStages[session.stageIndex];
+    const question = stage.questions[session.questionIndex];
+    const answer = session.answers[stage.id]?.[session.questionIndex] || "";
+    const atLastQuestion = session.questionIndex === stage.questions.length - 1;
+    buildRoot.innerHTML = `
+      <div class="workbench-grid">
+        <section class="question-panel">
+          <div class="question-meta"><span>${escapeHtml(stage.title)}</span><span>Question ${session.questionIndex + 1} of ${stage.questions.length}</span></div>
+          <label class="title-field">Working title<input id="spec-title" value="${escapeHtml(session.title)}"></label>
+          <h1>${escapeHtml(question)}</h1>
+          <p class="rationale">${escapeHtml(stage.rationale)}</p>
+          <label class="answer-field">Your answer<textarea id="answer" placeholder="Write what you know. Unknowns can stay open.">${escapeHtml(answer)}</textarea></label>
+          <div class="starter-heading"><div><p class="eyebrow">Starter cases</p><h2>Confirm what applies</h2></div><p>Two successes and one failure to get the contract moving.</p></div>
+          <div class="starter-cases">
+            ${session.caseDrafts[stage.id].map((item, index) => `
+              <label class="case-card ${item.kind}">
+                <input type="checkbox" data-case-enabled="${index}" ${item.enabled ? "checked" : ""}>
+                <span class="case-label">${escapeHtml(item.label)}</span>
+                <textarea data-case-text="${index}">${escapeHtml(item.text)}</textarea>
+              </label>`).join("")}
+          </div>
+          <div class="actions">
+            <button id="back-question" class="quiet" ${session.stageIndex === 0 && session.questionIndex === 0 ? "disabled" : ""}>Back</button>
+            <button id="next-question" class="primary">${atLastQuestion ? `Confirm ${escapeHtml(stage.title)}` : "Save and continue"}</button>
+          </div>
+        </section>
+        <aside class="live-outline">
+          <p class="eyebrow">Live spec spine</p>
+          ${framework.interviewStages.map((item, index) => `
+            <div class="outline-item ${index === session.stageIndex ? "active" : ""} ${session.confirmedStages.includes(item.id) ? "complete" : ""}">
+              <span>${session.confirmedStages.includes(item.id) ? "✓" : index + 1}</span>${escapeHtml(item.title)}
+            </div>`).join("")}
+          <div class="save-state"><span class="status-dot"></span>Saved locally</div>
+        </aside>
+      </div>`;
+
+    const persistInputs = () => {
+      session = recordAnswer(session, stage.id, session.questionIndex, document.getElementById("answer").value);
+      session.title = document.getElementById("spec-title").value.trim() || "Untitled specification";
+      session.caseDrafts[stage.id].forEach((_, index) => {
+        session = updateCase(session, stage.id, index, {
+          enabled: document.querySelector(`[data-case-enabled="${index}"]`).checked,
+          text: document.querySelector(`[data-case-text="${index}"]`).value,
+        });
+      });
+      save();
+    };
+
+    document.getElementById("next-question").addEventListener("click", () => {
+      persistInputs();
+      if (atLastQuestion) session = confirmStage(session, stage.id, session.caseDrafts[stage.id]);
+      else session.questionIndex += 1;
+      save();
+      renderBuild();
+    });
+    document.getElementById("back-question").addEventListener("click", () => {
+      persistInputs();
+      if (session.questionIndex > 0) session.questionIndex -= 1;
+      else if (session.stageIndex > 0) {
+        session.stageIndex -= 1;
+        const previous = framework.interviewStages[session.stageIndex];
+        session.questionIndex = previous.questions.length - 1;
+        session.confirmedStages = session.confirmedStages.filter((id) => id !== previous.id);
+      }
+      session.approved = false;
+      save();
+      renderBuild();
+    });
+  }
+
+  function renderReview() {
+    reviewRoot.innerHTML = `
+      <div class="review-grid">
+        <section class="question-panel">
+          <p class="eyebrow">Review a specification</p>
+          <h1>Find the missing contract.</h1>
+          <p class="lede">Paste Markdown or import a local file. Nothing leaves this browser.</p>
+          <label class="file-button">Import Markdown<input id="review-file" type="file" accept=".md,.markdown,text/markdown,text/plain"></label>
+          <textarea id="review-input" class="review-input" placeholder="# Feature title\n\nPaste the specification here…"></textarea>
+          <button id="score-spec" class="primary">Score this specification</button>
+        </section>
+        <aside id="review-report" class="review-report empty"><p class="eyebrow">Review report</p><h2>Evidence appears here.</h2><p>Score all five dimensions, then decide what must change before approval.</p></aside>
+      </div>`;
+    document.getElementById("review-file").addEventListener("change", async (event) => {
+      const [file] = event.target.files;
+      if (file) document.getElementById("review-input").value = await file.text();
+    });
+    document.getElementById("score-spec").addEventListener("click", () => {
+      const report = reviewSpec(framework, document.getElementById("review-input").value);
+      document.getElementById("review-report").classList.remove("empty");
+      document.getElementById("review-report").innerHTML = `
+        <p class="eyebrow">${escapeHtml(report.readiness)}</p>
+        <div class="score-total">${report.total}<span>/${report.maximum}</span></div>
+        ${report.dimensions.map((dimension) => `
+          <div class="score-row"><div><strong>${escapeHtml(dimension.title)}</strong><small>${dimension.missing.length ? `Missing signals: ${escapeHtml(dimension.missing.join(", "))}` : "Strong evidence present"}</small></div><b>${dimension.score}/3</b></div>`).join("")}
+        <p class="review-verdict">${report.ready ? "Ready for detailed human review." : "Approval blocked until the named gaps are resolved."}</p>`;
+    });
+  }
+
+  modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
+  document.getElementById("print-current").addEventListener("click", () => window.print());
+  document.getElementById("reset-session").addEventListener("click", () => {
+    if (!window.confirm("Clear the current Spec Writer session? This cannot be undone.")) return;
+    session = createSession(framework);
+    save();
+    renderBuild();
+  });
+
+  renderGuide();
+  renderBuild();
+  renderReview();
+  setMode(activeMode);
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootstrap);
+  else bootstrap();
+}
+
+</script>
+</body>
+</html>

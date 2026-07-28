@@ -71,11 +71,13 @@ test("build script embeds a validated framework into a standalone template", asy
   const fixtureRoot = await mkdtemp(join(tmpdir(), "spec-writer-build-"));
   const frameworkPath = join(fixtureRoot, "framework.json");
   const templatePath = join(fixtureRoot, "template.html");
+  const appScriptPath = join(fixtureRoot, "spec-app.js");
   const outputPath = join(fixtureRoot, "output.html");
 
   try {
     await writeFile(frameworkPath, await readFile(frameworkUrl, "utf8"), "utf8");
-    await writeFile(templatePath, "<!doctype html><!-- SPEC_FRAMEWORK -->", "utf8");
+    await writeFile(templatePath, "<!doctype html><!-- SPEC_FRAMEWORK --><script type=\"module\"><!-- SPEC_APP --></script>", "utf8");
+    await writeFile(appScriptPath, "export const fixture = true;", "utf8");
 
     const result = spawnSync(
       "powershell",
@@ -84,6 +86,7 @@ test("build script embeds a validated framework into a standalone template", asy
         "-File", buildScript,
         "-FrameworkPath", frameworkPath,
         "-TemplatePath", templatePath,
+        "-AppScriptPath", appScriptPath,
         "-OutputPath", outputPath,
       ],
       { encoding: "utf8" },
@@ -93,7 +96,9 @@ test("build script embeds a validated framework into a standalone template", asy
     const output = await readFile(outputPath, "utf8");
     assert.match(output, /<script id="spec-framework" type="application\/json">/);
     assert.match(output, /"interviewStages"/);
+    assert.match(output, /export const fixture = true;/);
     assert.doesNotMatch(output, /SPEC_FRAMEWORK -->/);
+    assert.doesNotMatch(output, /SPEC_APP -->/);
   } finally {
     await rm(fixtureRoot, { recursive: true, force: true });
   }

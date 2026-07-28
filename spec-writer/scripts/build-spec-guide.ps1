@@ -1,11 +1,17 @@
 [CmdletBinding()]
 param(
-    [string]$FrameworkPath = (Join-Path $PSScriptRoot '..\references\spec-framework.json'),
-    [string]$TemplatePath = (Join-Path $PSScriptRoot '..\assets\spec-guide.template.html'),
-    [string]$OutputPath = (Join-Path $PSScriptRoot '..\assets\spec-guide.html')
+    [string]$FrameworkPath,
+    [string]$TemplatePath,
+    [string]$AppScriptPath,
+    [string]$OutputPath
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $FrameworkPath) { $FrameworkPath = Join-Path $PSScriptRoot '..\references\spec-framework.json' }
+if (-not $TemplatePath) { $TemplatePath = Join-Path $PSScriptRoot '..\assets\spec-guide.template.html' }
+if (-not $AppScriptPath) { $AppScriptPath = Join-Path $PSScriptRoot '..\assets\spec-app.js' }
+if (-not $OutputPath) { $OutputPath = Join-Path $PSScriptRoot '..\assets\spec-guide.html' }
 
 function Assert-Condition {
     param([bool]$Condition, [string]$Message)
@@ -34,13 +40,16 @@ Assert-Condition (@($framework.reviewDimensions | Where-Object { $_.maxScore -ne
 Assert-Condition ($framework.outputSections.Count -gt 0) 'Framework must define output sections.'
 
 $template = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $TemplatePath))
-$marker = '<!-- SPEC_FRAMEWORK -->'
-Assert-Condition ($template.Contains($marker)) "Template must contain the marker $marker."
+$frameworkMarker = '<!-- SPEC_FRAMEWORK -->'
+$appMarker = '<!-- SPEC_APP -->'
+Assert-Condition ($template.Contains($frameworkMarker)) "Template must contain the marker $frameworkMarker."
+Assert-Condition ($template.Contains($appMarker)) "Template must contain the marker $appMarker."
 
 $json = $framework | ConvertTo-Json -Depth 100 -Compress
 $json = $json.Replace('</script>', '<\/script>')
 $embedded = "<script id=`"spec-framework`" type=`"application/json`">$json</script>"
-$output = $template.Replace($marker, $embedded)
+$appScript = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $AppScriptPath))
+$output = $template.Replace($frameworkMarker, $embedded).Replace($appMarker, $appScript)
 
 $outputDirectory = [System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($OutputPath))
 [System.IO.Directory]::CreateDirectory($outputDirectory) | Out-Null
